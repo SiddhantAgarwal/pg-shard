@@ -9,7 +9,7 @@ build:
 	CGO_ENABLED=0 go build -o bin/router ./cmd/router
 
 up:
-	docker-compose up -d
+	docker compose up -d
 
 setup: up
 	@echo "Waiting for postgres-meta to be ready..."
@@ -19,7 +19,7 @@ setup: up
 	@echo "Topology seeded."
 
 down:
-	docker-compose down -v
+	docker compose down -v
 
 test:
 	go test ./...

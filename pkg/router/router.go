@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/siddhantagarwal/pg-shard/pkg/hashring"
 	"github.com/siddhantagarwal/pg-shard/pkg/topology"
 )
@@ -51,6 +52,11 @@ func (r *Router) InitPools(ctx context.Context) error {
 		pool, err := pgxpool.NewWithConfig(ctx, config)
 		if err != nil {
 			return fmt.Errorf("create pool for %s: %w", node.ID, err)
+		}
+
+		err = pool.Ping(ctx)
+		if err != nil {
+			return fmt.Errorf("ping pool failed for %s: %w", node.ID, err)
 		}
 
 		r.pools[node.ID] = pool

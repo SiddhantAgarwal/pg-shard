@@ -1,0 +1,99 @@
+version: "3.9"
+
+services:
+  postgres-meta:
+    image: postgres:16-alpine
+    container_name: pg-shard-meta
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg_meta_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 5
+
+  postgres-node-1:
+    image: postgres:16-alpine
+    container_name: pg-shard-node-1
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5434:5432"
+    volumes:
+      - pg_node1_data:/var/lib/postgresql/data
+      - ./sql/shard_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 5
+
+  postgres-node-2:
+    image: postgres:16-alpine
+    container_name: pg-shard-node-2
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5435:5432"
+    volumes:
+      - pg_node2_data:/var/lib/postgresql/data
+      - ./sql/shard_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 5
+
+  postgres-node-3:
+    image: postgres:16-alpine
+    container_name: pg-shard-node-3
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5436:5432"
+    volumes:
+      - pg_node3_data:/var/lib/postgresql/data
+      - ./sql/shard_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 5
+
+  router:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pg-shard-router
+    environment:
+      META_DSN: "host=postgres-meta port=5432 dbname=postgres user=postgres password=postgres sslmode=disable"
+      ROUTER_PORT: "8080"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres-meta:
+        condition: service_healthy
+      postgres-node-1:
+        condition: service_healthy
+      postgres-node-2:
+        condition: service_healthy
+      postgres-node-3:
+        condition: service_healthy
+
+volumes:
+  pg_meta_data:
+  pg_node1_data:
+  pg_node2_data:
+  pg_node3_data:
